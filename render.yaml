@@ -1,0 +1,27 @@
+services:
+  - type: web
+    name: opspulse-backend
+    env: node
+    rootDir: backend
+    buildCommand: npm install
+    startCommand: npm start
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: MONGODB_URI
+        sync: false
+      - key: JWT_SECRET
+        generateValue: true
+      - key: CLIENT_URL
+        sync: false
+      - key: MONITOR_DEFAULT_INTERVAL_SECONDS
+        value: "60"
+      - key: MONITOR_REQUEST_TIMEOUT_MS
+        value: "8000"
+      - key: INCIDENT_FAILURE_THRESHOLD
+        value: "2"
+      - key: MAX_SERVICES_PER_USER
+        value: "20"
+      - key: ENABLE_MONITORING_SCHEDULER
+        value: "true"
