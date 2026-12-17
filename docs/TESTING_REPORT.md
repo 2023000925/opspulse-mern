@@ -56,5 +56,26 @@ npm run build
    - *Fix:* Updated `DashboardLayout.jsx` and `index.css` to use `min-height: 64px`, show a concise `OpsPulse` mobile title, and hide the long subtitle and button text at `<= 768px`.
 
 ### Remaining Limitations / Honest Notes
-- Post-fix re-verification of the mobile `390x844` viewport in the interactive browser tab was interrupted by user takeover ("Stop" clicked in the browser pane), so the mobile CSS fix is verified in the codebase and production build (`vite build`), while the `safeHttpRequest` HTTP 200 fix was directly verified via Node execution (`LIVE_CHECK_OK: 200 https://example.com`) and Jest unit tests.
-- On the live local machine, `mongodb-memory-server` was used to provide the local MongoDB port `27017` during testing; for persistent local or cloud usage, point `MONGODB_URI` in `backend/.env` to a persistent MongoDB Community Server or MongoDB Atlas cluster.
+- Local testing initially used `mongodb-memory-server` before production deployment; full production verification against **MongoDB Atlas** was then completed in Section 4 below.
+
+---
+
+## 4. Live Production Deployment QA (Vercel + Render + MongoDB Atlas)
+
+- **Frontend URL:** `https://opspulse-mern.vercel.app` (HTTP `200`, Vercel deployment `dpl_J91z7oijBsci6AoAtCCof4AxGaAF` `READY`)
+- **Backend API & Health Check:** `https://opspulse-backend-o12y.onrender.com/api/health` (`200 OK`, `"database": "connected"`)
+- **CORS:** `CLIENT_URL` locked to `https://opspulse-mern.vercel.app` on Render.
+
+### End-to-End Live Checks Verified
+1. **Landing Page (`/`):** Loaded cleanly with HTTP `200` and zero browser console errors (`docs/screenshots/live-landing-page.png`).
+2. **Registration & Auth (`/register`, `/login`):** Registered a new live account (`opspulse_live_qa_1797507200773@example.com`), verified redirect to `/dashboard` with welcome toast, logged out, and logged back in against MongoDB Atlas.
+3. **SSRF Protection (`/services/new`):** Submitted `http://127.0.0.1:5000/api/health` and verified HTTP `400` rejection (`"Monitoring loopback, private, or reserved IP addresses is forbidden."`) with inline error alert.
+4. **Live HTTP Monitoring & SPA Refresh (`https://example.com`):** Registered service, triggered `Run Check Now` (HTTP `200`, `20 ms`, `Operational`), reloaded `/services/:id` (`F5`) with HTTP `200` (no Vercel 404), and confirmed check history persisted in MongoDB Atlas (`docs/screenshots/live-service-details.png`).
+5. **Incident Threshold, `Degraded` State & Auto-Recovery (`https://httpbin.org/status/503` -> `/status/200`):**
+   - Confirmed single failure sets status to `Degraded` (`consecutiveFailures: 1`, `503`).
+   - Confirmed 2nd consecutive failure transitions status to `Down` (`consecutiveFailures: 2`) and creates a `Critical` `Open` incident (`#A74A3A`) plus notification badge.
+   - Updated target URL to `https://httpbin.org/status/200` and ran check -> service recovered to `Operational` (`200`), incident automatically transitioned to `Resolved` (duration `44s`), and both down and recovery notifications appeared under `/notifications`.
+6. **Dashboard Telemetry & Mobile (`390x844`):**
+   - `/dashboard` rendered live MongoDB Atlas counts (`Monitored Services: 2`, `Operational: 2`, `1 resolved`, `Avg Response Time: 132 ms`) and Recharts charts (`docs/screenshots/live-user-dashboard.png`), surviving `F5` reload with HTTP `200`.
+   - Mobile (`390x844`, `docs/screenshots/live-mobile-dashboard.png`) verified topbar and slide-over sidebar drawer work cleanly with zero heading overlap (minor horizontal scrollbar noted at `390px`).
+   - Browser console errors: `0`. (One non-blocking `400` telemetry request from `vercel.com` webview analytics was observed on initial `/` load; all application API calls returned expected `2xx` or intentional `400` validation responses.)

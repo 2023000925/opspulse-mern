@@ -2,6 +2,13 @@
 
 OpsPulse is a full-stack **MERN** (MongoDB, Express.js, React, Node.js) application designed to monitor HTTP/HTTPS website and API endpoint availability, detect downtime, automatically open and track incidents, store monitoring logs, and help administrators investigate and resolve outages.
 
+### Live Production Deployment
+- **Live Demo (Frontend — Vercel):** https://opspulse-mern.vercel.app
+- **Backend API (Render):** https://opspulse-backend-o12y.onrender.com
+- **Health Check Endpoint:** https://opspulse-backend-o12y.onrender.com/api/health
+- **Database:** MongoDB Atlas (M0 Cluster)
+- **Deployment Guide:** [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md)
+
 > **Scope Note:** OpsPulse is an application-level HTTP/HTTPS endpoint monitoring and incident management platform. It monitors HTTP status codes, response latency, timeouts, and availability of registered web URLs. It does **not** monitor host CPU, RAM, or Kubernetes cluster metrics.
 
 ---
@@ -302,11 +309,19 @@ See [docs/TESTING_REPORT.md](docs/TESTING_REPORT.md) for detailed test execution
 
 ## 14. Screenshots
 
+### Live Deployed Application (`opspulse-mern.vercel.app`)
+
 | View | Preview |
 | --- | --- |
-| **Public Landing Page** | ![OpsPulse Landing Page](docs/screenshots/landing-page.png) |
-| **User Dashboard** | ![OpsPulse User Dashboard](docs/screenshots/user-dashboard.png) |
-| **Service Details** | ![OpsPulse Service Details](docs/screenshots/service-details.png) |
+| **Live Landing Page** | ![OpsPulse Live Landing Page](docs/screenshots/live-landing-page.png) |
+| **Live User Dashboard** | ![OpsPulse Live User Dashboard](docs/screenshots/live-user-dashboard.png) |
+| **Live Service Details & Checks** | ![OpsPulse Live Service Details](docs/screenshots/live-service-details.png) |
+| **Live Mobile Dashboard (`390x844`)** | ![OpsPulse Live Mobile Dashboard](docs/screenshots/live-mobile-dashboard.png) |
+
+### Additional Console Views
+
+| View | Preview |
+| --- | --- |
 | **Admin Dashboard** | ![OpsPulse Admin Dashboard](docs/screenshots/admin-dashboard.png) |
 | **Incident Details** | ![OpsPulse Incident Details](docs/screenshots/incident-details.png) |
 
@@ -322,6 +337,7 @@ See [docs/CODE0_USAGE.md](docs/CODE0_USAGE.md) for the Code0 VS Code extension d
 
 ### Known Limitations
 - **Application-only monitoring:** Monitors HTTP/HTTPS endpoints (not host CPU/RAM/disk/Kubernetes).
+- **Render Free-Tier Sleep:** On the free Render Web Service plan, the backend spins down after ~15 minutes of inactivity. While asleep, the in-process `node-cron` scheduler pauses and the next request takes ~30–50 seconds to cold-start.
 - **Single-node scheduler:** `node-cron` runs in-process on the backend instance; multi-replica deployments should isolate the scheduler into a dedicated worker process to avoid redundant checks across replicas.
 - **Email alerts require SMTP:** Email delivery is disabled until `SMTP_HOST`, `SMTP_USER`, and `SMTP_PASS` are configured; in-app notifications always work without SMTP.
 
