@@ -29,7 +29,7 @@
 - **Target Files:** `backend/utils/ssrfGuard.js`, `backend/controllers/serviceController.js`
 - **Task to Perform in Code0:** Ask Code0 to audit `validateTargetUrl` and `safeHttpRequest` for SSRF edge cases (IPv4/IPv6 private ranges, DNS rebinding, redirect re-validation).
 - **How Code0 Assisted:** *(Complete after running in Code0)*
-- **What I Independently Verified:** Executed `backend/tests/ssrfGuard.test.js` via Jest (`6/6` tests passing).
+- **What I Independently Verified:** Executed `backend/tests/ssrfGuard.test.js` via Jest (`7/7` tests passing).
 - **Final Outcome:** *(Complete after running in Code0)*
 
 ### Activity 4: MongoDB Integration & Aggregation Review
