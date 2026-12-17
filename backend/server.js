@@ -13,8 +13,8 @@ async function startServer() {
     await connectDB(config.mongodbUri);
     console.log('[OpsPulse] Connected to MongoDB.');
 
-    const server = app.listen(config.port, () => {
-      console.log(`[OpsPulse] API server running on http://localhost:${config.port}`);
+    const server = app.listen(config.port, '0.0.0.0', () => {
+      console.log(`[OpsPulse] API server running on port ${config.port}`);
     });
 
     if (config.enableMonitoringScheduler) {

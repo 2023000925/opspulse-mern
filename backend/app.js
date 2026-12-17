@@ -16,22 +16,34 @@ const userRoutes = require('./routes/userRoutes');
 
 const app = express();
 
+// Trust the first reverse proxy hop (required on Render/Vercel for accurate client IP & rate limiting)
+app.set('trust proxy', 1);
+
 // Security headers
 app.use(helmet());
 
-// CORS configuration supporting single or comma-separated allowed origins
+// CORS configuration supporting single or comma-separated allowed origins (trailing-slash tolerant)
 const allowedOrigins = config.clientUrl
   .split(',')
-  .map((origin) => origin.trim())
+  .map((origin) => origin.trim().replace(/\/+$/, ''))
   .filter(Boolean);
 
 app.use(
   cors({
     origin(origin, callback) {
-      if (!origin || allowedOrigins.includes(origin) || config.nodeEnv === 'test') {
+      const normalizedOrigin = origin ? origin.replace(/\/+$/, '') : '';
+      if (
+        !origin ||
+        allowedOrigins.includes('*') ||
+        allowedOrigins.includes(normalizedOrigin) ||
+        config.nodeEnv === 'test'
+      ) {
         return callback(null, true);
       }
-      return callback(new Error('CORS origin not allowed'));
+      const err = new Error('CORS origin not allowed');
+      err.statusCode = 403;
+      err.isOperational = true;
+      return callback(err);
     },
     credentials: true
   })

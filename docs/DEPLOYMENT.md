@@ -1,15 +1,18 @@
-# OpsPulse Deployment Guide
+# OpsPulse Deployment Guide (Vercel + Render + MongoDB Atlas)
 
-OpsPulse is pre-configured for deploying the **Frontend** on Vercel or Netlify, the **Backend** on Render, and the **Database** on MongoDB Atlas.
+OpsPulse is pre-configured for deploying:
+- **Frontend:** Vercel (`frontend/vercel.json`)
+- **Backend:** Render (`render.yaml`)
+- **Database:** MongoDB Atlas (Free M0 Tier)
 
 ---
 
-## 1. Database Setup — MongoDB Atlas
+## 1. Database Setup — MongoDB Atlas (Free M0)
 
 1. Create a free M0 cluster on [MongoDB Atlas](https://www.mongodb.com/cloud/atlas).
-2. Under **Database Access**, create a database user with read/write permissions.
-3. Under **Network Access**, allow your backend host IP (or `0.0.0.0/0` for Render dynamic IPs).
-4. Copy the connection string:
+2. Under **Database Access**, create a database user with `readWriteAnyDatabase` (or `readWrite` on `opspulse`).
+3. Under **Network Access**, add `0.0.0.0/0` so Render's dynamic outbound IPs can connect.
+4. Click **Connect → Drivers** and copy your connection string:
    ```text
    mongodb+srv://<username>:<password>@<cluster>.mongodb.net/opspulse?retryWrites=true&w=majority
    ```
@@ -20,9 +23,9 @@ OpsPulse is pre-configured for deploying the **Frontend** on Vercel or Netlify, 
 
 A `render.yaml` Blueprint is included at the repository root.
 
-1. Push the `opspulse-mern` repository to GitHub.
-2. In Render, click **New +** -> **Blueprint** (or **Web Service**) and connect the repository.
-3. Verify settings:
+1. Sign in to [Render](https://render.com) with GitHub.
+2. Click **New + → Blueprint** (or **New + → Web Service**) and connect **`2023000925/opspulse-mern`**.
+3. Verify build & runtime settings:
    - **Root Directory:** `backend`
    - **Build Command:** `npm install`
    - **Start Command:** `npm start`
@@ -30,35 +33,43 @@ A `render.yaml` Blueprint is included at the repository root.
 4. Set environment variables in Render Dashboard:
    - `NODE_ENV=production`
    - `MONGODB_URI=<your-mongodb-atlas-uri>`
-   - `JWT_SECRET=<long-random-secret>`
-   - `CLIENT_URL=https://<your-frontend-domain>`
+   - `JWT_SECRET=<generate-a-long-random-secret>`
+   - `CLIENT_URL=https://<your-vercel-app>.vercel.app` (temporarily `*` until Vercel deploys, then lock to your exact Vercel domain)
    - `MONITOR_DEFAULT_INTERVAL_SECONDS=60`
    - `MONITOR_REQUEST_TIMEOUT_MS=8000`
    - `INCIDENT_FAILURE_THRESHOLD=2`
    - `MAX_SERVICES_PER_USER=20`
    - `ENABLE_MONITORING_SCHEDULER=true`
-5. After deploy, run the seed script once from Render Shell (with `SEED_ADMIN_EMAIL`, `SEED_ADMIN_PASSWORD`, `SEED_USER_PASSWORD` configured):
-   ```bash
-   npm run seed
-   ```
+   - `SEED_ADMIN_NAME=OpsPulse Administrator`
+   - `SEED_ADMIN_EMAIL=<admin-email>`
+   - `SEED_ADMIN_PASSWORD=<strong-admin-password>`
+   - `SEED_USER_PASSWORD=<demo-user-password>`
+5. Verify `<your-render-url>/api/health` returns `200 OK` with `"database": "connected"`.
+6. Open the **Shell** tab in Render and run `npm run seed` once to populate the initial admin account and sample endpoints.
 
 ---
 
-## 3. Frontend Deployment — Vercel or Netlify
+## 3. Frontend Deployment — Vercel
 
-### Option A: Vercel
-A `frontend/vercel.json` SPA rewrite rule is included so React Router routes resolve on reload.
+A `frontend/vercel.json` rewrite rule (`/(.*) -> /index.html`) ensures React Router routes never 404 on browser refresh.
 
-1. Import the GitHub repository in [Vercel](https://vercel.com).
-2. Set **Root Directory** to `frontend`.
-3. Set **Build Command** to `npm run build` and **Output Directory** to `dist`.
+1. Sign in to [Vercel](https://vercel.com) with GitHub.
+2. Click **Add New → Project** and import **`2023000925/opspulse-mern`**.
+3. Configure project settings:
+   - **Framework Preset:** Vite
+   - **Root Directory:** `frontend`
+   - **Build Command:** `npm run build`
+   - **Output Directory:** `dist`
 4. Add environment variable:
-   - `VITE_API_URL=https://<your-render-backend-url>/api`
-5. Deploy and copy your Vercel URL back into `CLIENT_URL` on Render.
+   - `VITE_API_URL=https://<your-render-backend-url>.onrender.com/api`
+5. Click **Deploy**.
+6. Copy your Vercel URL (`https://<your-app>.vercel.app`) back into `CLIENT_URL` on Render and redeploy/save Render env vars.
 
-### Option B: Netlify
-A root `netlify.toml` is included with `base = "frontend"`, `publish = "dist"`, and SPA redirect rules.
+---
 
-1. Import the repository in [Netlify](https://www.netlify.com).
-2. Add environment variable `VITE_API_URL=https://<your-render-backend-url>/api`.
-3. Deploy and update `CLIENT_URL` on Render with your Netlify domain.
+## 4. Known Hosting Limitations (Free Tier)
+
+- **Render Free-Tier Sleep:** Render free Web Services spin down after ~15 minutes of no inbound HTTP requests. When asleep:
+  - The first request after sleep takes ~30–50 seconds to wake up.
+  - The in-process `node-cron` monitoring scheduler pauses while the container is asleep; manual checks (`Check Now`) and scheduled checks resume immediately once awake.
+- **Keep-Alive / Production Upgrade:** For 24/7 uninterrupted scheduled probing, upgrade Render to a paid always-on instance or ping `/api/health` from an external cron at a regular interval.
